@@ -1,7 +1,10 @@
 rules_version = '2';
-// Owner: Navjot (Harleen does a review pass before go-live)
-// Students read/write only their own records.
-// Only staff/admin may change tiffin status or resolve complaints. Only admin may change menus.
+// Owner: Navjot (Harleen does a review pass before use)
+// These rules are the SERVER-SIDE enforcement now that we do not use Cloud Functions:
+//  - A selection can be written only before the menu's cutoff_time (compare request.time).
+//  - Students read/write only their own records.
+//  - Only staff/admin may change tiffin status or resolve complaints. Only admin may change menus.
+// Publish with:  firebase deploy --only firestore:rules   (free on the Spark plan)
 service cloud.firestore {
   match /databases/{database}/documents {
     match /{document=**} {

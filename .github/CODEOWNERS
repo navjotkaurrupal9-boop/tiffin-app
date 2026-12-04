@@ -1,15 +1,16 @@
-# Auto-requests a review from the owner. Replace the placeholder usernames with real GitHub
-# usernames and remove the leading '#'. Lead reviews everything by default.
-# *                                      @navjot-username
-# /web-app/src/pages/Login.jsx           @mohit-username
-# /web-app/src/pages/StudentHome.jsx     @mohit-username
-# /web-app/src/components/common/        @loveleen-username
-# /web-app/src/components/staff/         @loveleen-username
+# Auto-requests a review from the owner. Replace placeholder usernames with real GitHub usernames
+# and remove the leading '#'. Lead reviews everything by default.
+# *                                         @navjot-username
+# /firestore.rules                          @navjot-username @harleen-username
+# /web-app/src/pages/Login.jsx              @mohit-username
+# /web-app/src/pages/StudentHome.jsx        @mohit-username
+# /web-app/src/hooks/useNotifications.js    @mohit-username
+# /web-app/src/components/common/           @loveleen-username
+# /web-app/src/components/staff/            @loveleen-username
 # /web-app/src/components/admin/ReportsDashboard.jsx @loveleen-username
-# /web-app/src/hooks/useMenu.js          @harleen-username
-# /web-app/src/hooks/useSelections.js    @harleen-username
-# /functions/reports.js                  @harleen-username
-# /functions/notifications.js            @mohit-username
-# /functions/complaints.js               @gurleen-username @navjot-username
-# /ml-service/complaint_nlp/             @gurleen-username
-# /ml-service/meal_assistant/            @gurleen-username
+# /web-app/src/hooks/useMenu.js             @harleen-username
+# /web-app/src/hooks/useSelections.js       @harleen-username
+# /web-app/src/services/reportService.js    @harleen-username
+# /web-app/src/services/complaintService.js @gurleen-username @navjot-username
+# /ml-service/complaint_nlp/                @gurleen-username
+# /ml-service/meal_assistant/               @gurleen-username
