@@ -1,14 +1,154 @@
 rules_version = '2';
-// Owner: Navjot (Harleen does a review pass before use)
-// These rules are the SERVER-SIDE enforcement now that we do not use Cloud Functions:
-//  - A selection can be written only before the menu's cutoff_time (compare request.time).
-//  - Students read/write only their own records.
-//  - Only staff/admin may change tiffin status or resolve complaints. Only admin may change menus.
-// Publish with:  firebase deploy --only firestore:rules   (free on the Spark plan)
+
+// Owner: Navjot (Harleen reviews in step 1.7)
+// These rules are the SERVER-SIDE enforcement (we do not use Cloud Functions).
+// They match docs/Firestore_Schema.md. Publish: Firebase console > Firestore > Rules > Publish.
+//
+// IMPORTANT for the app code:
+//  - Send serverTimestamp() for submittedAt / createdAt (the rules compare it with request.time).
+//  - Selection document ID must be "<menuId>_<uid>", e.g. 2026-12-10_abc123.
+//  - Skip today: skip = true and optionId = null.
+
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if false;   // locked until real rules are written
+
+    // ---------- helpers ----------
+    function signedIn() {
+      return request.auth != null;
     }
+    function profile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+    function hasProfile() {
+      return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+    function isStudent() {
+      return hasProfile() && profile().role == 'student';
+    }
+    function isStaff() {
+      return hasProfile() && profile().role in ['staff', 'admin'];
+    }
+    function isAdmin() {
+      return hasProfile() && profile().role == 'admin';
+    }
+
+    // ---------- users ----------
+    match /users/{uid} {
+      // you read your own profile; staff and admin read everyone's
+      allow read: if signedIn() && (request.auth.uid == uid || isStaff());
+
+      // a new student creates only their own profile, and only as a student
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.role == 'student'
+        && request.resource.data.keys().hasOnly(
+             ['role', 'name', 'rollNumber', 'block', 'roomNumber', 'contact', 'createdAt'])
+        || isAdmin();
+
+      // you can edit your own profile but never your own role; admin can edit anyone
+      allow update: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.role == resource.data.role
+        || isAdmin();
+
+      allow delete: if isAdmin();
+    }
+
+    // ---------- menus ----------
+    match /menus/{menuId} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // ---------- selections ----------
+    match /selections/{selId} {
+      allow read: if signedIn()
+        && (resource.data.studentId == request.auth.uid || isStaff());
+
+      // THE CUTOFF RULE: a student can create or change their selection only
+      // while the menu's cutoffTime is still in the future (server time).
+      allow create, update: if isStudent()
+        && request.resource.data.keys().hasOnly(
+             ['studentId', 'menuId', 'optionId', 'skip', 'submittedAt',
+              'studentName', 'rollNumber', 'block', 'roomNumber'])
+        && request.resource.data.studentId == request.auth.uid
+        && selId == request.resource.data.menuId + '_' + request.auth.uid
+        && request.resource.data.submittedAt == request.time
+        && get(/databases/$(database)/documents/menus/$(request.resource.data.menuId)).data.cutoffTime > request.time
+        && ((request.resource.data.skip == true && request.resource.data.optionId == null)
+            || (request.resource.data.skip == false && request.resource.data.optionId is string))
+        && request.resource.data.rollNumber == profile().rollNumber
+        && request.resource.data.block == profile().block
+        && request.resource.data.roomNumber == profile().roomNumber
+        && request.resource.data.studentName == profile().name;
+
+      allow delete: if false;
+    }
+
+    // ---------- tiffins ----------
+    match /tiffins/{tiffinId} {
+      allow read: if signedIn()
+        && (resource.data.studentId == request.auth.uid || isStaff());
+
+      // staff create the tiffin records when they generate the packing list
+      allow create: if isStaff();
+
+      // staff may change only the status fields, and only to a valid status
+      allow update: if isStaff()
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['status', 'statusTimes', 'updatedBy'])
+        && request.resource.data.status in
+             ['confirmed', 'packed', 'out_for_delivery', 'delivered'];
+
+      allow delete: if isAdmin();
+    }
+
+    // ---------- complaints ----------
+    match /complaints/{complaintId} {
+      allow read: if signedIn()
+        && (resource.data.studentId == request.auth.uid || isStaff());
+
+      // a student files their own complaint, always starting as 'pending'.
+      // aiCategory / urgencyScore come from the local ML service via the app.
+      allow create: if isStudent()
+        && request.resource.data.keys().hasOnly(
+             ['studentId', 'menuId', 'tiffinId', 'category', 'description',
+              'aiCategory', 'urgencyScore', 'status', 'createdAt'])
+        && request.resource.data.studentId == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.createdAt == request.time;
+
+      // only staff and admin respond to and resolve complaints
+      allow update: if isStaff()
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['status', 'response', 'resolvedBy', 'resolvedAt'])
+        && request.resource.data.status in ['pending', 'resolved'];
+
+      allow delete: if isAdmin();
+    }
+
+    // ---------- forecasts (admin only) ----------
+    match /forecasts/{forecastId} {
+      allow read, write: if isAdmin();
+    }
+
+    // ---------- notifications ----------
+    match /notifications/{id} {
+      allow read: if signedIn() && resource.data.studentId == request.auth.uid;
+      allow create: if isStaff();
+      // a student can only tick "read" on their own notification
+      allow update: if signedIn()
+        && resource.data.studentId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+      allow delete: if false;
+    }
+
+    // ---------- settings ----------
+    match /settings/{docId} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // everything not listed above stays locked (default deny)
   }
 }
