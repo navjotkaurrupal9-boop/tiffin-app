@@ -1,7 +1,7 @@
 # Auto-requests a review from the owner. Replace placeholder usernames with real GitHub usernames
 # and remove the leading '#'. Lead reviews everything by default.
 # *                                         @navjot-username
-# /firestore.rules                          @navjot-username @harleen-username
+#/firestore.rules                          @navjotkaurrupal9-boop @harleen-username
 # /web-app/src/pages/Login.jsx              @mohit-username
 # /web-app/src/pages/StudentHome.jsx        @mohit-username
 # /web-app/src/hooks/useNotifications.js    @mohit-username
@@ -11,6 +11,6 @@
 # /web-app/src/hooks/useMenu.js             @harleen-username
 # /web-app/src/hooks/useSelections.js       @harleen-username
 # /web-app/src/services/reportService.js    @harleen-username
-# /web-app/src/services/complaintService.js @gurleen-username @navjot-username
+# /web-app/src/services/complaintService.js @gurleen-username @navjotkaurrupal9-boop
 # /ml-service/complaint_nlp/                @gurleen-username
 # /ml-service/meal_assistant/               @gurleen-username

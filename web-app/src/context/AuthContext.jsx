@@ -1,3 +1,3 @@
-// Owner: TBD (lead to assign)
+// Owner: Navjot
 // Task: Global auth state (suggested: Navjot)
-// Status: not started
+// Status: in progress
