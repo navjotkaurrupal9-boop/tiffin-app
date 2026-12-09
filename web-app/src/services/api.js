@@ -13,6 +13,7 @@
 //     'not-found'        nothing there
 //     'invalid'          bad input
 //     'network'          could not reach Firebase or the ML service
+//     'unknown'          anything else (the message says what happened)
 //     'not-implemented'  the real version is not connected yet
 // - All dates are plain JS Date objects (never Firestore Timestamps).
 // - While USE_FAKE_DATA is true, everything runs on fake in-memory data, so you can build
@@ -21,6 +22,11 @@
 // - Data shapes follow docs/Firestore_Schema.md.
 // - Login state (who is signed in, their role) is NOT here. It lives in hooks/useAuth.js (step 1.2).
 // - Live in-app notifications are NOT here. They live in hooks/useNotifications.js.
+
+import { todayMenuId } from '../utils/dateUtils.js'
+
+// todayMenuId lives in utils/dateUtils.js; re-exported here so older imports keep working
+export { todayMenuId }
 
 export const USE_FAKE_DATA = true
 
@@ -51,13 +57,6 @@ const wait = (ms = 250) => new Promise((resolve) => setTimeout(resolve, ms))
 const clone = (value) => structuredClone(value)
 const notImplemented = (name) =>
   Promise.reject(new ApiError('not-implemented', `${name} is not connected to Firebase yet`))
-
-// Menu / selection IDs are the local date as YYYY-MM-DD (see schema). Moves to utils/dateUtils.js in step 1.2.
-export function todayMenuId() {
-  const d = new Date()
-  const pad = (n) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-}
 
 // ---------- fake data (only used while USE_FAKE_DATA is true) ----------
 const MY_TIFFIN_ID = 'T-MINE'
