@@ -1,0 +1,36 @@
+text,category
+"I got Rice with Sabji B but I selected Roti with Sabji A",wrong_item
+"They gave me dal instead of sabji in my tiffin",wrong_item
+"My tiffin had the wrong meal today!!",wrong_item
+"Received someone else's tiffin, mine was Roti + Rice + Dal",wrong_item
+"Ordered roti but only rice was packed",wrong_item
+"Wrong item delivered again, I skipped lunch today and still got a tiffin",wrong_item
+"The tiffin had no roti, only sabji",wrong_item
+"I asked for Sabji A but found Sabji B",wrong_item
+"Got the wrong combo, this is the third time this week",wrong_item
+"Tiffin packed is not what I chose in the app",wrong_item
+"Tiffin reached my room at 3 pm, lunch time is 1",late_delivery
+"Delivery was very late again today",late_delivery
+"Waited an hour for my tiffin, nobody came",late_delivery
+"The tiffin came after classes had already started",late_delivery
+"Late delivery!! I was starving till 2:30 pm",late_delivery
+"Tiffin delivered to block B at 2 pm instead of 1",late_delivery
+"Delivery boy came very late and the food was cold",late_delivery
+"My tiffin never arrived on time this week",late_delivery
+"Reached 90 minutes late, please fix the timing",late_delivery
+"Delivery delayed again, 4th time",late_delivery
+"The roti was hard and the sabji was too salty",quality
+"Food was stale and smelled bad",quality
+"Dal was watery and tasteless",quality
+"Found a hair in my sabji, disgusting",quality
+"Rice was undercooked today",quality
+"The sabji was too oily and cold",quality
+"Quality of food is very poor these days",quality
+"Roti was burnt and the sabji was spoiled",quality
+"Not enough quantity, only two rotis in the tiffin",quality
+"Food tasted sour, I think it was old",quality
+"App is not showing the menu for tomorrow",other
+"I cannot change my room number in my profile",other
+"Please add a Sunday special option",other
+"The login page is slow",other
+"Request to add a feedback option for staff behaviour",other
