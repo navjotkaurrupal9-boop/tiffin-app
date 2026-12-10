@@ -28,7 +28,7 @@ export default function StudentHome() {
             {isCutoffPassed
               ? 'Meal selection is closed for today.'
               : countdownLabel
-                ? `Meal selection closes in ${countdownLabel}`
+                ? `Meal selection closes in ${countdownLabel}.If you don't choose , you'll get the default meal.`
                 : 'A selection deadline is unavailable.'}
           </p>
           {choices.loading && <Loader label="Checking your saved choice…" />}
