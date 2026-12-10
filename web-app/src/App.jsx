@@ -21,7 +21,7 @@ import Navbar from './components/common/Navbar'
 import Loader from './components/common/Loader'
 import Button from './components/common/Button'
 import StudentHome from './pages/StudentHome.jsx'
-
+import StaffDashboard  from './pages/StaffDashboard.jsx'
 
 const HOME = {
   [ROLES.STUDENT]: '/student',
@@ -44,8 +44,6 @@ function Placeholder({ title, owner }) {
     </div>
   )
 }
-
-const StaffHomePage = () => <Placeholder title="Staff Dashboard" owner="Loveleen" />
 const AdminHomePage = () => <Placeholder title="Admin Dashboard" owner="Navjot" />
 
 // ---- Shared layout: Navbar on top, page below ----
@@ -129,7 +127,7 @@ export default function App() {
          <Route path="/student/*" element={<StudentHome />} />
       </Route>
       <Route element={<RequireRole allow={ROLES.STAFF} />}>
-        <Route path="/staff/*" element={<StaffHomePage />} />
+        <Route path="/staff/*" element={<StaffDashboard />} />
       </Route>
       <Route element={<RequireRole allow={ROLES.ADMIN} />}>
         <Route path="/admin/*" element={<AdminHomePage />} />
