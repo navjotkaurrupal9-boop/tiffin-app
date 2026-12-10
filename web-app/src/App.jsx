@@ -20,6 +20,8 @@ import Login from './pages/Login'
 import Navbar from './components/common/Navbar'
 import Loader from './components/common/Loader'
 import Button from './components/common/Button'
+import StudentHome from './pages/StudentHome.jsx'
+
 
 const HOME = {
   [ROLES.STUDENT]: '/student',
@@ -42,7 +44,7 @@ function Placeholder({ title, owner }) {
     </div>
   )
 }
-const StudentHomePage = () => <Placeholder title="Student Home" owner="Mohit" />
+
 const StaffHomePage = () => <Placeholder title="Staff Dashboard" owner="Loveleen" />
 const AdminHomePage = () => <Placeholder title="Admin Dashboard" owner="Navjot" />
 
@@ -124,7 +126,7 @@ export default function App() {
       <Route path="/login" element={<LoginRoute />} />
 
       <Route element={<RequireRole allow={ROLES.STUDENT} />}>
-        <Route path="/student/*" element={<StudentHomePage />} />
+         <Route path="/student/*" element={<StudentHome />} />
       </Route>
       <Route element={<RequireRole allow={ROLES.STAFF} />}>
         <Route path="/staff/*" element={<StaffHomePage />} />
