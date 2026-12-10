@@ -1,6 +1,6 @@
 // Owner: Navjot
 // Task: Single integration layer. Screens and hooks call ONLY these functions.
-// Status: in progress (step 1.1: skeleton with fake data; real services are plugged in at 2.9 and 4.2)
+// Status: in progress (menu, selection and packing list are REAL since step 2.9; the rest is still fake until 3.x / 4.2)
 //
 // HOW TO USE (everyone):
 //   import { getTodayMenu, submitSelection } from '../services/api'
@@ -24,11 +24,22 @@
 // - Live in-app notifications are NOT here. They live in hooks/useNotifications.js.
 
 import { todayMenuId } from '../utils/dateUtils.js'
+import * as menuService from './menuService.js'
+import * as selectionService from './selectionService.js'
+import * as packingListService from './packingListService.js'
 
 // todayMenuId lives in utils/dateUtils.js; re-exported here so older imports keep working
 export { todayMenuId }
 
 export const USE_FAKE_DATA = true
+
+// Which parts talk to the REAL Firebase (step 2.9). Everything not listed here is still fake.
+// Only Navjot changes this and commits it. Need fake data again on your own computer while
+// testing a screen? Set one to false locally and do NOT commit that change.
+//   menu      getTodayMenu
+//   selection getMySelection, submitSelection, skipToday
+//   packing   generatePackingList, getPackingList, getPackingSummary
+export const USE_REAL = { menu: true, selection: true, packing: true }
 
 // ---------- shared constants (import these instead of typing the words) ----------
 export const ROLES = { STUDENT: 'student', STAFF: 'staff', ADMIN: 'admin' }
@@ -142,7 +153,7 @@ export const fakeControls = {
   },
 }
 
-// if (import.meta.env.DEV) window.fakeControls = fakeControls
+if (import.meta.env.DEV) window.fakeControls = fakeControls
 
 // =====================================================================================
 // MENU
@@ -156,6 +167,7 @@ export const fakeControls = {
  * Real version: Firestore menus/<date> (step 2.2 / 2.9).
  */
 export async function getTodayMenu() {
+  if (USE_REAL.menu) return menuService.getTodayMenu()
   if (USE_FAKE_DATA) {
     await wait()
     return {
@@ -201,6 +213,7 @@ export async function saveMenu(menu) {
  * Real version: Firestore selections/<menuId>_<uid> (step 2.3).
  */
 export async function getMySelection(menuId) {
+  if (USE_REAL.selection) return selectionService.getMySelection(menuId)
   if (USE_FAKE_DATA) {
     await wait()
     return fake.selection && fake.selection.menuId === menuId ? clone(fake.selection) : null
@@ -216,6 +229,7 @@ export async function getMySelection(menuId) {
  * Real version: firestore.rules enforce the cutoff (step 2.1).
  */
 export async function submitSelection({ menuId, optionId }) {
+  if (USE_REAL.selection) return selectionService.submitSelection({ menuId, optionId })
   if (USE_FAKE_DATA) {
     await wait()
     if (fake.cutoffTime <= new Date()) {
@@ -241,6 +255,7 @@ export async function submitSelection({ menuId, optionId }) {
  * Real version: same service as submitSelection (step 2.1).
  */
 export async function skipToday(menuId) {
+  if (USE_REAL.selection) return selectionService.skipToday(menuId)
   if (USE_FAKE_DATA) {
     await wait()
     if (fake.cutoffTime <= new Date()) {
@@ -285,6 +300,7 @@ export async function getMyTiffin(menuId) {
  * Real version: packingListService (step 2.6).
  */
 export async function generatePackingList(menuId) {
+  if (USE_REAL.packing) return packingListService.generatePackingList(menuId)
   if (USE_FAKE_DATA) {
     await wait()
     if (!menuId) throw new ApiError('invalid', 'Missing menu')
@@ -303,6 +319,7 @@ export async function generatePackingList(menuId) {
  * Real version: Firestore tiffins where menuId == ... (step 2.6).
  */
 export async function getPackingList(menuId, block) {
+  if (USE_REAL.packing) return packingListService.getPackingList(menuId, block)
   if (USE_FAKE_DATA) {
     await wait()
     const rows = activeTiffins().filter(
@@ -323,6 +340,7 @@ export async function getPackingList(menuId, block) {
  * Real version: packingListService (step 2.6).
  */
 export async function getPackingSummary(menuId) {
+  if (USE_REAL.packing) return packingListService.getPackingSummary(menuId)
   if (USE_FAKE_DATA) {
     await wait()
     const rows = activeTiffins().filter((t) => t.menuId === menuId)
@@ -353,6 +371,7 @@ export async function getPackingSummary(menuId) {
  * Real version: deliveryService (step 3.2).
  */
 export async function updateTiffinStatus(tiffinId, newStatus) {
+  if (USE_REAL.packing) return notImplemented('updateTiffinStatus')
   if (USE_FAKE_DATA) {
     await wait()
     const tiffin = fake.tiffins.find((t) => t.tiffinId === tiffinId)
@@ -378,6 +397,7 @@ export async function updateTiffinStatus(tiffinId, newStatus) {
  * Real version: deliveryService (step 3.2).
  */
 export async function markBlockOutForDelivery(menuId, block) {
+  if (USE_REAL.packing) return notImplemented('markBlockOutForDelivery')
   if (USE_FAKE_DATA) {
     await wait()
     const rows = activeTiffins().filter(
