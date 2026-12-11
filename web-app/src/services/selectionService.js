@@ -1,5 +1,6 @@
 // Owner: Navjot
 // Task: Real selection service: save a meal choice, skip a day, read my selection (step 2.1)
+//       + read my own tiffin and its delivery status (step 3.1)
 // Status: done (step 2.1). Plugged into api.js in step 2.9. Screens never import this file,
 //         they call getMySelection / submitSelection / skipToday from api.js.
 //
@@ -33,6 +34,13 @@ function toApiError(e) {
     return new ApiError('network', 'Could not reach the server. Check your internet.')
   }
   return new ApiError('unknown', e?.message || 'Something went wrong')
+}
+
+// Errors for READING (a refused read is not a cutoff problem).
+function toReadError(e) {
+  if (e instanceof ApiError) return e
+  if (e?.code === 'permission-denied') return new ApiError('not-allowed', 'You are not allowed to see this')
+  return toApiError(e)
 }
 
 async function loadProfile(uid) {
@@ -95,7 +103,31 @@ export async function getMySelection(menuId) {
       submittedAt: toDate(d.submittedAt),
     }
   } catch (e) {
-    throw toApiError(e)
+    throw toReadError(e)
+  }
+}
+
+/** My tiffin for a day with its delivery status, or null if there is none (yet). */
+export async function getMyTiffin(menuId) {
+  try {
+    const uid = requireUid()
+    const snap = await getDoc(doc(db, 'tiffins', `${menuId}_${uid}`))
+    if (!snap.exists()) return null
+    const t = snap.data()
+    return {
+      tiffinId: snap.id,
+      menuId: t.menuId,
+      itemSummary: t.itemSummary,
+      block: t.block,
+      roomNumber: t.roomNumber,
+      status: t.status,
+      confirmedAt: toDate(t.confirmedAt),
+      statusTimes: Object.fromEntries(
+        Object.entries(t.statusTimes || {}).map(([k, v]) => [k, toDate(v)]),
+      ),
+    }
+  } catch (e) {
+    throw toReadError(e)
   }
 }
 

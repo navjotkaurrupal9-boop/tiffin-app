@@ -62,8 +62,9 @@ service cloud.firestore {
 
     // ---------- selections ----------
     match /selections/{selId} {
+      // (resource == null lets a student ask "do I have a selection yet?" before one exists)
       allow read: if signedIn()
-        && (resource.data.studentId == request.auth.uid || isStaff());
+        && (resource == null || resource.data.studentId == request.auth.uid || isStaff());
 
       // THE CUTOFF RULE: a student can create or change their selection only
       // while the menu's cutoffTime is still in the future (server time).
@@ -88,17 +89,19 @@ service cloud.firestore {
     // ---------- tiffins ----------
     match /tiffins/{tiffinId} {
       allow read: if signedIn()
-        && (resource.data.studentId == request.auth.uid || isStaff());
+        && (resource == null || resource.data.studentId == request.auth.uid || isStaff());
 
       // staff create the tiffin records when they generate the packing list
       allow create: if isStaff();
 
-      // staff may change only the status fields, and only to a valid status
+      // staff may change only the status fields, and only ONE step forward:
+      // confirmed -> packed -> out_for_delivery -> delivered
       allow update: if isStaff()
         && request.resource.data.diff(resource.data).affectedKeys()
              .hasOnly(['status', 'statusTimes', 'updatedBy'])
-        && request.resource.data.status in
-             ['confirmed', 'packed', 'out_for_delivery', 'delivered'];
+        && ((resource.data.status == 'confirmed' && request.resource.data.status == 'packed')
+          || (resource.data.status == 'packed' && request.resource.data.status == 'out_for_delivery')
+          || (resource.data.status == 'out_for_delivery' && request.resource.data.status == 'delivered'));
 
       allow delete: if isAdmin();
     }

@@ -22,6 +22,7 @@ export default function StudentHome() {
         </div>
       )}
       {!loading && !error && !menu && <p>Today’s menu hasn’t been published yet.</p>}
+      <p>Tiffin: {choices.tiffin ? choices.tiffin.status : 'none yet'}</p>
       {menu && (
         <>
           <p style={{ background: '#e0f2fe', padding: 12, borderRadius: 8, marginBottom: 20 }}>

@@ -1,6 +1,6 @@
 // Owner: Navjot
 // Task: Single integration layer. Screens and hooks call ONLY these functions.
-// Status: in progress (menu, selection and packing list are REAL since step 2.9; the rest is still fake until 3.x / 4.2)
+// Status: in progress (menu, selection, packing list and delivery status are REAL; complaints, reports and forecast are still fake until 3.x / 4.2)
 //
 // HOW TO USE (everyone):
 //   import { getTodayMenu, submitSelection } from '../services/api'
@@ -27,6 +27,7 @@ import { todayMenuId } from '../utils/dateUtils.js'
 import * as menuService from './menuService.js'
 import * as selectionService from './selectionService.js'
 import * as packingListService from './packingListService.js'
+import * as deliveryService from './deliveryService.js'
 
 // todayMenuId lives in utils/dateUtils.js; re-exported here so older imports keep working
 export { todayMenuId }
@@ -38,7 +39,7 @@ export const USE_FAKE_DATA = true
 // testing a screen? Set one to false locally and do NOT commit that change.
 //   menu      getTodayMenu
 //   selection getMySelection, submitSelection, skipToday
-//   packing   generatePackingList, getPackingList, getPackingSummary
+//   packing   generatePackingList, getPackingList, getPackingSummary, updateTiffinStatus, markBlockOutForDelivery
 export const USE_REAL = { menu: true, selection: true, packing: true }
 
 // ---------- shared constants (import these instead of typing the words) ----------
@@ -150,6 +151,16 @@ export const fakeControls = {
   },
   openCutoff() {
     fake.cutoffTime = new Date(Date.now() + 1.5 * HOUR)
+  },
+  // Fake mode only: move MY tiffin one step forward (confirmed -> packed -> out_for_delivery -> delivered)
+  advanceMyTiffin() {
+    const mine = fake.tiffins.find((t) => t.tiffinId === MY_TIFFIN_ID)
+    const next = TIFFIN_STATUS_ORDER[TIFFIN_STATUS_ORDER.indexOf(mine.status) + 1]
+    if (!next) return mine.status
+    const timeKey = { packed: 'packedAt', out_for_delivery: 'outForDeliveryAt', delivered: 'deliveredAt' }[next]
+    mine.status = next
+    mine.statusTimes[timeKey] = new Date()
+    return next
   },
 }
 
@@ -275,9 +286,10 @@ export async function skipToday(menuId) {
  *   roomNumber: string, status: 'confirmed'|'packed'|'out_for_delivery'|'delivered',
  *   confirmedAt: Date, statusTimes: {packedAt?: Date, outForDeliveryAt?: Date, deliveredAt?: Date}} | null>}
  *   null when the student skipped or has not chosen.
- * Real version: Firestore tiffins/<menuId>_<uid>, live listener (steps 2.3 / 3.1).
+ * Real version: Firestore tiffins/<menuId>_<uid> (step 3.1). The 'live' part is the hook polling this every 10 s.
  */
 export async function getMyTiffin(menuId) {
+  if (USE_REAL.selection) return selectionService.getMyTiffin(menuId)
   if (USE_FAKE_DATA) {
     await wait()
     if (!fake.selection || fake.selection.skip || fake.selection.menuId !== menuId) return null
@@ -371,7 +383,7 @@ export async function getPackingSummary(menuId) {
  * Real version: deliveryService (step 3.2).
  */
 export async function updateTiffinStatus(tiffinId, newStatus) {
-  if (USE_REAL.packing) return notImplemented('updateTiffinStatus')
+  if (USE_REAL.packing) return deliveryService.updateTiffinStatus(tiffinId, newStatus)
   if (USE_FAKE_DATA) {
     await wait()
     const tiffin = fake.tiffins.find((t) => t.tiffinId === tiffinId)
@@ -397,7 +409,7 @@ export async function updateTiffinStatus(tiffinId, newStatus) {
  * Real version: deliveryService (step 3.2).
  */
 export async function markBlockOutForDelivery(menuId, block) {
-  if (USE_REAL.packing) return notImplemented('markBlockOutForDelivery')
+  if (USE_REAL.packing) return deliveryService.markBlockOutForDelivery(menuId, block)
   if (USE_FAKE_DATA) {
     await wait()
     const rows = activeTiffins().filter(
