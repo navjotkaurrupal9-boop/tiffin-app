@@ -21,6 +21,9 @@ import Navbar from './components/common/Navbar'
 import Loader from './components/common/Loader'
 import Button from './components/common/Button'
 import StudentHome from './pages/StudentHome.jsx'
+import ComplaintForm from './components/student/ComplaintForm.jsx'
+import ComplaintsInbox from './components/staff/ComplaintsInbox.jsx'
+import MenuEditor from './components/admin/MenuEditor.jsx'
 import StaffDashboard  from './pages/StaffDashboard.jsx'
 
 const HOME = {
@@ -30,9 +33,13 @@ const HOME = {
 }
 
 const NAV_LINKS = {
-  [ROLES.STUDENT]: [{ key: '/student', label: 'Home' }],
-  [ROLES.STAFF]: [{ key: '/staff', label: 'Packing List' }],
-  [ROLES.ADMIN]: [{ key: '/admin', label: 'Dashboard' }],
+  [ROLES.STUDENT]: [{ key: '/student', label: 'Home' }, { key: '/student/complaints', label: 'Complaints' }],
+  [ROLES.STAFF]: [{ key: '/staff', label: 'Packing List' }, { key: '/staff/complaints', label: 'Complaints' }],
+  [ROLES.ADMIN]: [
+    { key: '/admin', label: 'Dashboard' },
+    { key: '/admin/menu', label: 'Menu' },
+    { key: '/admin/complaints', label: 'Complaints' },
+  ],
 }
 
 // ---- Placeholder pages (replace when the real page is ready) ----
@@ -124,12 +131,16 @@ export default function App() {
       <Route path="/login" element={<LoginRoute />} />
 
       <Route element={<RequireRole allow={ROLES.STUDENT} />}>
-         <Route path="/student/*" element={<StudentHome />} />
+        <Route path="/student/complaints" element={<ComplaintForm />} />
+        <Route path="/student/*" element={<StudentHome />} />
       </Route>
       <Route element={<RequireRole allow={ROLES.STAFF} />}>
+        <Route path="/staff/complaints" element={<ComplaintsInbox />} />
         <Route path="/staff/*" element={<StaffDashboard />} />
       </Route>
       <Route element={<RequireRole allow={ROLES.ADMIN} />}>
+        <Route path="/admin/menu" element={<MenuEditor />} />
+        <Route path="/admin/complaints" element={<ComplaintsInbox />} />
         <Route path="/admin/*" element={<AdminHomePage />} />
       </Route>
 

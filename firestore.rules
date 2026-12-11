@@ -57,7 +57,12 @@ service cloud.firestore {
     // ---------- menus ----------
     match /menus/{menuId} {
       allow read: if signedIn();
-      allow write: if isAdmin();
+      allow create: if isAdmin() && request.resource.data.cutoffTime > request.time;
+      // A completed selection cycle stays closed.
+      allow update: if isAdmin()
+        && resource.data.cutoffTime > request.time
+        && request.resource.data.cutoffTime > request.time;
+      allow delete: if isAdmin();
     }
 
     // ---------- selections ----------
@@ -115,7 +120,7 @@ service cloud.firestore {
       // aiCategory / urgencyScore come from the local ML service via the app.
       allow create: if isStudent()
         && request.resource.data.keys().hasOnly(
-             ['studentId', 'menuId', 'tiffinId', 'category', 'description',
+             ['studentId', 'menuId', 'tiffinId', 'optionId', 'category', 'description',
               'aiCategory', 'urgencyScore', 'status', 'createdAt'])
         && request.resource.data.studentId == request.auth.uid
         && request.resource.data.status == 'pending'

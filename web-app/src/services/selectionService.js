@@ -116,6 +116,7 @@ export async function getMyTiffin(menuId) {
     const t = snap.data()
     return {
       tiffinId: snap.id,
+      optionId: t.optionId ?? null,
       menuId: t.menuId,
       itemSummary: t.itemSummary,
       block: t.block,

@@ -75,6 +75,7 @@ A skipped selection has no tiffin document.
 | `studentId` | string | uid |
 | `menuId` | string | the date of the meal |
 | `tiffinId` | string or null | optional link |
+| `optionId` | string | optional ID of the meal option selected in the complaint form |
 | `category` | string | chosen by the student: `wrong_item`, `late_delivery`, `quality`, `other` |
 | `description` | string | |
 | `aiCategory` | string | from the ML service |
@@ -138,4 +139,4 @@ Created by hand in the Firebase console (Authentication, then Add user), using t
 
 ## 6. Changes
 
-Anyone who needs a new field or collection asks Navjot first. After the freeze, an unannounced change breaks other people's code.
+Anyone who needs a new field or collection asks Navjot first. After the freeze, an unannounced change breaks other people's code. 

@@ -29,6 +29,7 @@ import * as selectionService from './selectionService.js'
 import * as packingListService from './packingListService.js'
 import * as deliveryService from './deliveryService.js'
 import * as reportService from './reportService.js'
+import * as complaintService from './complaintService.js'
 
 // todayMenuId lives in utils/dateUtils.js; re-exported here so older imports keep working
 export { todayMenuId }
@@ -42,7 +43,8 @@ export const USE_FAKE_DATA = true
 //   selection getMySelection, submitSelection, skipToday
 //   packing   generatePackingList, getPackingList, getPackingSummary, updateTiffinStatus, markBlockOutForDelivery
 //   reports   getDailyReport, getComplaintStats
-export const USE_REAL = { menu: true, selection: true, packing: true, reports: true }
+//   complaints submitComplaint, getMyComplaints, getAllComplaints
+export const USE_REAL = { menu: true, selection: true, packing: true, reports: true, complaints: true }
 
 // ---------- shared constants (import these instead of typing the words) ----------
 export const ROLES = { STUDENT: 'student', STAFF: 'staff', ADMIN: 'admin' }
@@ -193,6 +195,11 @@ export async function getTodayMenu() {
   return notImplemented('getTodayMenu')
 }
 
+export async function getMenu(menuId) {
+  if (USE_REAL.menu) return menuService.getMenu(menuId)
+  return menuId === todayMenuId() ? getTodayMenu() : null
+}
+
 /**
  * Admin: create or replace a day's menu and its cutoff time.
  * @param {{menuId: string, cutoffTime: Date, options: {optionId: string, label: string,
@@ -202,6 +209,7 @@ export async function getTodayMenu() {
  * Real version: Firestore menus/<date> (step 3.13).
  */
 export async function saveMenu(menu) {
+  if (USE_REAL.menu) return menuService.saveMenu(menu)
   if (USE_FAKE_DATA) {
     await wait()
     if (!(menu?.cutoffTime instanceof Date) || !Array.isArray(menu.options) || menu.options.length === 0) {
@@ -432,15 +440,16 @@ export async function markBlockOutForDelivery(menuId, block) {
 
 /**
  * Student: file a complaint. The AI category and urgency are added automatically.
- * @param {{menuId: string, tiffinId?: string | null, category: 'wrong_item'|'late_delivery'|'quality'|'other',
+ * @param {{menuId: string, tiffinId?: string | null, optionId?: string | null, category: 'wrong_item'|'late_delivery'|'quality'|'other',
  *   description: string}} input
  * @returns {Promise<{complaintId: string, studentId: string, menuId: string, tiffinId: string | null,
- *   category: string, description: string, aiCategory: string, urgencyScore: number,
+ *   category: string, description: string, aiCategory: string | null, urgencyScore: number | null,
  *   status: 'pending', response: string, createdAt: Date}>}
- * Errors: 'invalid', 'network' (ML service down: the complaint is still saved without AI fields).
+ * If ML is unavailable, Firestore still saves the complaint without the AI fields.
  * Real version: complaintService (step 3.10).
  */
-export async function submitComplaint({ menuId, tiffinId = null, category, description }) {
+export async function submitComplaint({ menuId, tiffinId = null, optionId = null, category, description }) {
+  if (USE_REAL.complaints) return complaintService.submitComplaint({ menuId, tiffinId, optionId, category, description })
   if (USE_FAKE_DATA) {
     await wait()
     if (!COMPLAINT_CATEGORIES.includes(category) || !description?.trim()) {
@@ -451,6 +460,7 @@ export async function submitComplaint({ menuId, tiffinId = null, category, descr
       studentId: 'fake-student',
       menuId,
       tiffinId,
+      optionId,
       category,
       description: description.trim(),
       aiCategory: category,
@@ -471,6 +481,7 @@ export async function submitComplaint({ menuId, tiffinId = null, category, descr
  * Real version: complaintService (step 3.10).
  */
 export async function getMyComplaints() {
+  if (USE_REAL.complaints) return complaintService.getMyComplaints()
   if (USE_FAKE_DATA) {
     await wait()
     return clone(fake.complaints.filter((c) => c.studentId === 'fake-student'))
@@ -482,9 +493,10 @@ export async function getMyComplaints() {
  * Staff/admin: all complaints, newest first.
  * @param {{status?: 'pending'|'resolved'}} [filter]
  * @returns {Promise<object[]>} same shape as submitComplaint's result
- * Real version: complaintService (steps 3.10 / 3.12).
+ * Real version: complaintService (step 3.10).
  */
 export async function getAllComplaints(filter = {}) {
+  if (USE_REAL.complaints) return complaintService.getAllComplaints(filter)
   if (USE_FAKE_DATA) {
     await wait()
     const rows = fake.complaints.filter((c) => !filter.status || c.status === filter.status)
@@ -502,6 +514,7 @@ export async function getAllComplaints(filter = {}) {
  * Real version: complaintService (step 3.12).
  */
 export async function resolveComplaint(complaintId, response) {
+  if (USE_REAL.complaints) return complaintService.resolveComplaint(complaintId, response)
   if (USE_FAKE_DATA) {
     await wait()
     const complaint = fake.complaints.find((c) => c.complaintId === complaintId)
@@ -514,6 +527,25 @@ export async function resolveComplaint(complaintId, response) {
     return clone(complaint)
   }
   return notImplemented('resolveComplaint')
+}
+
+export async function updateComplaint(complaintId, input) {
+  if (USE_REAL.complaints) return complaintService.updateComplaint(complaintId, input)
+  if (USE_FAKE_DATA) {
+    const complaint = fake.complaints.find((row) => row.complaintId === complaintId)
+    if (!complaint) throw new ApiError('not-found', 'Complaint not found')
+    if (input.status === COMPLAINT_STATUS.RESOLVED) {
+      return resolveComplaint(complaintId, input.response)
+    }
+    Object.assign(complaint, {
+      status: COMPLAINT_STATUS.PENDING,
+      response: input.response.trim(),
+      resolvedBy: null,
+      resolvedAt: null,
+    })
+    return clone(complaint)
+  }
+  return notImplemented('updateComplaint')
 }
 
 // =====================================================================================
