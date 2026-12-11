@@ -28,6 +28,7 @@ import * as menuService from './menuService.js'
 import * as selectionService from './selectionService.js'
 import * as packingListService from './packingListService.js'
 import * as deliveryService from './deliveryService.js'
+import * as reportService from './reportService.js'
 
 // todayMenuId lives in utils/dateUtils.js; re-exported here so older imports keep working
 export { todayMenuId }
@@ -40,7 +41,8 @@ export const USE_FAKE_DATA = true
 //   menu      getTodayMenu
 //   selection getMySelection, submitSelection, skipToday
 //   packing   generatePackingList, getPackingList, getPackingSummary, updateTiffinStatus, markBlockOutForDelivery
-export const USE_REAL = { menu: true, selection: true, packing: true }
+//   reports   getDailyReport, getComplaintStats
+export const USE_REAL = { menu: true, selection: true, packing: true, reports: true }
 
 // ---------- shared constants (import these instead of typing the words) ----------
 export const ROLES = { STUDENT: 'student', STAFF: 'staff', ADMIN: 'admin' }
@@ -527,6 +529,7 @@ export async function resolveComplaint(complaintId, response) {
  * Real version: reportService (step 3.5).
  */
 export async function getDailyReport(menuId) {
+  if (USE_REAL.reports) return reportService.getDailyReport(menuId)
   if (USE_FAKE_DATA) {
     const summary = await getPackingSummary(menuId)
     const everyone = summary.total + summary.skipped
@@ -550,6 +553,7 @@ export async function getDailyReport(menuId) {
  * Real version: reportService (step 3.5).
  */
 export async function getComplaintStats() {
+  if (USE_REAL.reports) return reportService.getComplaintStats()
   if (USE_FAKE_DATA) {
     await wait()
     const byCategory = { wrong_item: 0, late_delivery: 0, quality: 0, other: 0 }
