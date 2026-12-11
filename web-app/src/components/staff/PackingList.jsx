@@ -1,9 +1,12 @@
 // Owner: Loveleen
-// Step 2.7: Packing-list table with a block filter, a tiffin count and a Mark Packed button per row.
+// Step 2.7: Packing-list table with a block filter, a tiffin count and a status button per row.
+// Step 3.3: The button per row is now <StatusUpdater> (Packed / Out for Delivery / Delivered), and
+//           when one block is selected a "Mark all as out for delivery" button appears.
 // This component only SHOWS data. The page (StaffDashboard) loads it through api.js and
 // passes it in, so the same component works with fake data now and real data later.
 
 import Button from '../common/Button.jsx'
+import StatusUpdater from './StatusUpdater.jsx'
 
 const NAVY = '#143694'
 
@@ -30,17 +33,23 @@ const td = { padding: '10px 12px', fontSize: 14, borderBottom: '1px solid #e2e8f
  *  blocks: string[]               block names for the filter, e.g. ['Block 30', 'Block 31']
  *  block: string                  selected block, 'all' for every block
  *  onBlockChange: (block) => void
- *  onMarkPacked: (tiffinId) => void
+ *  onAdvance: (tiffinId, newStatus) => void   a row's button was tapped
+ *  onBlockOut: (block) => void                "Mark all as out for delivery" was tapped
  *  busyId: string | null          tiffin whose button is working right now
+ *  blockBusy: boolean             the block button is working
  */
 export default function PackingList({
   rows = [],
   blocks = [],
   block = 'all',
   onBlockChange,
-  onMarkPacked,
+  onAdvance,
+  onBlockOut,
   busyId = null,
+  blockBusy = false,
 }) {
+  const packedInView = rows.filter((r) => r.status === 'packed').length
+  const working = busyId !== null || blockBusy
   return (
     <section aria-label="Packing list">
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12, marginBottom: 12 }}>
@@ -60,6 +69,17 @@ export default function PackingList({
             </option>
           ))}
         </select>
+        {block !== 'all' && (
+          <Button
+            size="sm"
+            variant="secondary"
+            loading={blockBusy}
+            disabled={working || packedInView === 0}
+            onClick={() => onBlockOut?.(block)}
+          >
+            Mark all as out for delivery ({packedInView})
+          </Button>
+        )}
         <strong style={{ marginLeft: 'auto', color: NAVY }} role="status">
           {rows.length} {rows.length === 1 ? 'tiffin' : 'tiffins'}
         </strong>
@@ -106,18 +126,12 @@ export default function PackingList({
                       </span>
                     </td>
                     <td style={td}>
-                      {r.status === 'confirmed' ? (
-                        <Button
-                          size="sm"
-                          loading={busyId === r.tiffinId}
-                          disabled={busyId !== null}
-                          onClick={() => onMarkPacked?.(r.tiffinId)}
-                        >
-                          Mark Packed
-                        </Button>
-                      ) : (
-                        <span style={{ color: '#94a3b8', fontSize: 13 }}>—</span>
-                      )}
+                      <StatusUpdater
+                        status={r.status}
+                        loading={busyId === r.tiffinId}
+                        disabled={working}
+                        onAdvance={(next) => onAdvance?.(r.tiffinId, next)}
+                      />
                     </td>
                   </tr>
                 )

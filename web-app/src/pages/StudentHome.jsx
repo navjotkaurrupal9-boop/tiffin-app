@@ -1,9 +1,11 @@
 // Owner: Mohit
 // Step 2.5: Show today's menu and save the student's selection.
+// Step 3.4: Show the delivery tracker once the student has a tiffin.
 
 import Button from '../components/common/Button.jsx'
 import Loader from '../components/common/Loader.jsx'
 import SelectionForm from '../components/student/SelectionForm.jsx'
+import StatusTracker from '../components/student/StatusTracker.jsx'
 import { useMenu } from '../hooks/useMenu.js'
 import { useSelections } from '../hooks/useSelections.js'
 
@@ -22,14 +24,13 @@ export default function StudentHome() {
         </div>
       )}
       {!loading && !error && !menu && <p>Today’s menu hasn’t been published yet.</p>}
-      <p>Tiffin: {choices.tiffin ? choices.tiffin.status : 'none yet'}</p>
       {menu && (
         <>
           <p style={{ background: '#e0f2fe', padding: 12, borderRadius: 8, marginBottom: 20 }}>
             {isCutoffPassed
               ? 'Meal selection is closed for today.'
               : countdownLabel
-                ? `Meal selection closes in ${countdownLabel}.If you don't choose , you'll get the default meal.`
+                ? `Meal selection closes in ${countdownLabel}`
                 : 'A selection deadline is unavailable.'}
           </p>
           {choices.loading && <Loader label="Checking your saved choice…" />}
@@ -56,6 +57,13 @@ export default function StudentHome() {
             onConfirm={choices.submit}
             onSkip={choices.skip}
           />
+          {choices.selection && !choices.selection.skip && (
+            <StatusTracker
+              tiffin={choices.tiffin}
+              loading={choices.tiffinLoading}
+              error={choices.tiffinError}
+            />
+          )}
         </>
       )}
     </main>

@@ -1,5 +1,6 @@
 // Owner: Loveleen
 // Step 2.8: Staff page that holds the packing list: summary cards, Generate list, the table.
+// Step 3.3: Status buttons move a tiffin forward; one block can be sent out for delivery at once.
 // Talks only to api.js (never to Firebase directly) and uses useMenu() for today's menu and cutoff.
 
 import { useEffect, useState } from 'react'
@@ -11,6 +12,7 @@ import {
   generatePackingList,
   getPackingList,
   getPackingSummary,
+  markBlockOutForDelivery,
   updateTiffinStatus,
 } from '../services/api.js'
 
@@ -33,6 +35,7 @@ export default function StaffDashboard() {
   const [result, setResult] = useState(null) // { key, rows, summary, error }
   const [generating, setGenerating] = useState(false)
   const [busyId, setBusyId] = useState(null)
+  const [blockBusy, setBlockBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [actionError, setActionError] = useState('')
 
@@ -74,16 +77,36 @@ export default function StaffDashboard() {
     }
   }
 
-  async function handleMarkPacked(tiffinId) {
+  async function handleAdvance(tiffinId, newStatus) {
     setBusyId(tiffinId)
+    setMessage('')
     setActionError('')
     try {
-      await updateTiffinStatus(tiffinId, 'packed')
+      await updateTiffinStatus(tiffinId, newStatus)
       refresh()
     } catch (e) {
       setActionError(e.message || 'Could not update the tiffin.')
     } finally {
       setBusyId(null)
+    }
+  }
+
+  async function handleBlockOut(blockName) {
+    setBlockBusy(true)
+    setMessage('')
+    setActionError('')
+    try {
+      const { updated } = await markBlockOutForDelivery(menuId, blockName)
+      setMessage(
+        updated === 0
+          ? `No packed tiffins in ${blockName} to send out.`
+          : `${updated} ${updated === 1 ? 'tiffin' : 'tiffins'} in ${blockName} marked out for delivery.`,
+      )
+      refresh()
+    } catch (e) {
+      setActionError(e.message || 'Could not update the block.')
+    } finally {
+      setBlockBusy(false)
     }
   }
 
@@ -147,8 +170,10 @@ export default function StaffDashboard() {
                 blocks={blocks}
                 block={block}
                 onBlockChange={setBlock}
-                onMarkPacked={handleMarkPacked}
+                onAdvance={handleAdvance}
+                onBlockOut={handleBlockOut}
                 busyId={busyId}
+                blockBusy={blockBusy}
               />
             )
           )}
