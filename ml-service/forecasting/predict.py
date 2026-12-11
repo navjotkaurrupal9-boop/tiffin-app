@@ -1,9 +1,8 @@
 """
 Owner: Navjot
-Task: Meal demand forecasting: predict (baseline -> Prophet/ARIMA, evaluated with MAE)
-Status: not started
+Task 3.8: forecast one menu date from a locally trained demand model.
+Status: done (step 3.8)
 """
-"""Task 3.8: forecast one menu date from a locally trained demand model."""
 
 import argparse
 import json

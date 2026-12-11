@@ -1,9 +1,9 @@
 """
 Owner: Navjot
-Task: FastAPI entrypoint and routes (complaint triage + demand forecast). Runs locally: uvicorn app:app --reload (port 8000). Enable CORS for http://localhost:5173.
-Status: not started
+Task 3.9: local API for DeliciousBite's trained ML models.
+Run:  uvicorn app:app --reload   (port 8000, CORS allowed for the web app)
+Status: done (step 3.9)
 """
-"""Task 3.9: local API for DeliciousBite's trained ML models."""
 
 from functools import lru_cache
 from typing import Annotated, Literal
@@ -20,7 +20,7 @@ from forecasting.predict import load_model as load_forecast_model
 app = FastAPI(title="DeliciousBite ML Service")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=["http://localhost:5173","http://127.0.0.1:5173"],
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type"],
 )

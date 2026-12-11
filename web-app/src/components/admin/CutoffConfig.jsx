@@ -1,15 +1,6 @@
-// Owner: TBD (lead to assign)
-// Task: Admin cutoff-time setting
-// Status: not started
-// Owner: Harleen — Step 3.13
-
-import { todayMenuId } from '../../utils/dateUtils.js'
-
-export function cutoffInputValue(date) {
-  if (!date || !Number.isFinite(+date)) return ''
-  const time = [date.getHours(), date.getMinutes()].map((part) => String(part).padStart(2, '0')).join(':')
-  return `${todayMenuId(date)}T${time}`
-}
+// Owner: Harleen
+// Step 3.13: Cutoff date and time field for the menu editor.
+// (cutoffInputValue lives in utils/cutoffInput.js so this file only exports a component.)
 
 export default function CutoffConfig({ id, value, onChange }) {
   return (

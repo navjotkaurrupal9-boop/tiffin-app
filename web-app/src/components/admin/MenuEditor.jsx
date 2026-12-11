@@ -1,19 +1,36 @@
-// Owner: TBD (lead to assign)
-// Task: Admin daily/weekly menu editor
-// Status: not started
-// Owner: Harleen — Step 3.13
+// Owner: Harleen
+// Step 3.13: Admin daily menu editor
+// Status: done
 
 import { useEffect, useRef, useState } from 'react'
 import Button from '../common/Button.jsx'
 import Loader from '../common/Loader.jsx'
 import { getMenu, saveMenu } from '../../services/api.js'
 import { todayMenuId } from '../../utils/dateUtils.js'
-import CutoffConfig, { cutoffInputValue } from './CutoffConfig.jsx'
+import CutoffConfig from './CutoffConfig.jsx'
+import { cutoffInputValue } from '../../utils/cutoffInput.js'
 
 const optionFields = [['label', 'Meal name'], ['baseItem', 'Base item'], ['sabjiItem', 'Sabji or side']]
 const newOption = () => ({ optionId: crypto.randomUUID(), label: '', baseItem: '', sabjiItem: '' })
 
+// Meal IDs must be readable ("roti-sabji-a"), because the demand forecast model knows meals by ID.
+const slugify = (text) => text.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+
+// Options that were already saved keep their ID. New options get an ID made from their name.
+function withReadableIds(options, keepIds) {
+  const used = new Set(options.filter((option) => keepIds.has(option.optionId)).map((option) => option.optionId))
+  return options.map((option) => {
+    if (keepIds.has(option.optionId)) return option
+    const base = slugify(option.label) || 'meal'
+    let id = base
+    for (let n = 2; used.has(id); n += 1) id = `${base}-${n}`
+    used.add(id)
+    return { ...option, optionId: id }
+  })
+}
+
 function MenuFields({ menuId, menu }) {
+  const savedIds = useRef(new Set((menu?.options ?? []).map((option) => option.optionId)))
   const [options, setOptions] = useState(() => menu?.options.length ? menu.options : [newOption()])
   const [cutoff, setCutoff] = useState(() => cutoffInputValue(menu?.cutoffTime))
   const [savedCutoff, setSavedCutoff] = useState(menu?.cutoffTime ?? null)
@@ -37,8 +54,10 @@ function MenuFields({ menuId, menu }) {
     setNotice('')
     setError('')
     try {
-      const saved = await saveMenu({ menuId, options, cutoffTime: new Date(cutoff) })
+      const toSave = withReadableIds(options, savedIds.current)
+      const saved = await saveMenu({ menuId, options: toSave, cutoffTime: new Date(cutoff) })
       setOptions(saved.options)
+      savedIds.current = new Set(saved.options.map((option) => option.optionId))
       setSavedCutoff(saved.cutoffTime)
       setNotice('Menu saved.')
     } catch (failure) {

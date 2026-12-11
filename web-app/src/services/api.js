@@ -1,6 +1,6 @@
 // Owner: Navjot
 // Task: Single integration layer. Screens and hooks call ONLY these functions.
-// Status: in progress (menu, selection, packing list and delivery status are REAL; complaints, reports and forecast are still fake until 3.x / 4.2)
+// Status: done (step 4.2): every part is connected to the real services. Fake data stays only as a fallback (USE_REAL flags).
 //
 // HOW TO USE (everyone):
 //   import { getTodayMenu, submitSelection } from '../services/api'
@@ -30,6 +30,7 @@ import * as packingListService from './packingListService.js'
 import * as deliveryService from './deliveryService.js'
 import * as reportService from './reportService.js'
 import * as complaintService from './complaintService.js'
+import * as forecastService from './forecastService.js'
 
 // todayMenuId lives in utils/dateUtils.js; re-exported here so older imports keep working
 export { todayMenuId }
@@ -43,8 +44,9 @@ export const USE_FAKE_DATA = true
 //   selection getMySelection, submitSelection, skipToday
 //   packing   generatePackingList, getPackingList, getPackingSummary, updateTiffinStatus, markBlockOutForDelivery
 //   reports   getDailyReport, getComplaintStats
-//   complaints submitComplaint, getMyComplaints, getAllComplaints
-export const USE_REAL = { menu: true, selection: true, packing: true, reports: true, complaints: true }
+//   complaints submitComplaint, getMyComplaints, getAllComplaints, updateComplaint, resolveComplaint
+//   forecast  getForecast (local ML service)
+export const USE_REAL = { menu: true, selection: true, packing: true, reports: true, complaints: true, forecast: true }
 
 // ---------- shared constants (import these instead of typing the words) ----------
 export const ROLES = { STUDENT: 'student', STAFF: 'staff', ADMIN: 'admin' }
@@ -614,11 +616,14 @@ export async function getComplaintStats() {
 /**
  * Admin: AI demand forecast for a day (predicted against actual number of students per option).
  * @param {string} menuId
- * @returns {Promise<{optionId: string, label: string, predictedCount: number, actualCount: number | null}[]>}
- *   actualCount is null until the day is over.
- * Real version: calls the local ML service at http://localhost:8000 (step 3.9 / 4.1).
+ * @returns {Promise<{optionId: string, label: string, predictedCount: number | null, actualCount: number | null}[]>}
+ *   predictedCount is null for a meal the model has never seen.
+ *   actualCount is null until the packing list has been generated.
+ * Errors: 'network' (ML service not running), 'invalid' (date the model cannot forecast).
+ * Real version: calls the local ML service at http://localhost:8000 (step 4.2).
  */
 export async function getForecast(menuId) {
+  if (USE_REAL.forecast) return forecastService.getForecast(menuId)
   if (USE_FAKE_DATA) {
     await wait()
     if (!menuId) throw new ApiError('invalid', 'Missing menu')

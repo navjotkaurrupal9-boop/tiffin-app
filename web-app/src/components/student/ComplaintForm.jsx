@@ -1,7 +1,6 @@
-// Owner: TBD (lead to assign)
-// Task: Complaint form: date/meal, category dropdown, description
-// Status: not started
-// Owner: Mohit — Step 3.11
+// Owner: Mohit
+// Step 3.11: Complaint form: date/meal, category dropdown, description
+// Status: done
 
 import { useEffect, useRef, useState } from 'react'
 import Button from '../common/Button.jsx'

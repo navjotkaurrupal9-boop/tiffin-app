@@ -1,9 +1,10 @@
-fastapi
+fastapi>=0.100
 uvicorn
+scikit-learn
 pandas
 numpy
-scikit-learn
-prophet
 statsmodels
+joblib
+prophet
 nltk
 spacy

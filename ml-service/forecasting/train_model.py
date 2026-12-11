@@ -1,9 +1,8 @@
 """
 Owner: Navjot
-Task: Meal demand forecasting: train_model (baseline -> Prophet/ARIMA, evaluated with MAE)
-Status: not started
+Task 3.8: compare seasonal naive and ARIMA demand forecasts by MAE and save the better one.
+Status: done (step 3.8)
 """
-"""Task 3.8: compare seasonal naive and ARIMA demand forecasts by MAE."""
 
 import argparse
 import warnings

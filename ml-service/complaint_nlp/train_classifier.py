@@ -1,10 +1,8 @@
 """
 Owner: Gurleen
-Task: Complaint triage + sentiment: train_classifier (category + urgency score)
-Status: not started
+Task 3.7: train, evaluate, and save the DeliciousBite complaint classifier.
+Status: done (step 3.7)
 """
-
-"""Task 3.7: train, evaluate, and save the DeliciousBite complaint classifier."""
 
 import argparse
 from collections import Counter

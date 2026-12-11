@@ -59,13 +59,16 @@ The document ID makes "one selection per student per day" automatic: a second su
 ### tiffins/{menuId}_{uid}
 | Field | Type | Notes |
 | --- | --- | --- |
-| `selectionId` | string | same as this document's ID |
 | `studentId`, `menuId` | strings | |
-| `rollNumber`, `block`, `roomNumber`, `studentName` | strings | copied from the selection |
+| `rollNumber`, `block`, `roomNumber`, `studentName` | strings | copied from the profile |
+| `optionId` | string | the meal option |
 | `itemSummary` | string | e.g. `Roti + Sabji A` |
 | `status` | string | `confirmed`, `packed`, `out_for_delivery`, `delivered` |
 | `statusTimes` | map of timestamps | keys: `packedAt`, `outForDeliveryAt`, `deliveredAt` |
-| `updatedBy` | string | staff uid |
+| `defaultApplied` | boolean | true when the student chose nothing and got the default meal |
+| `confirmedAt` | timestamp | when the student chose, or the server time for a default |
+| `createdAt` | timestamp | when staff pressed Generate list |
+| `updatedBy` | string | staff uid of the last status change |
 
 A skipped selection has no tiffin document.
 
@@ -130,7 +133,7 @@ A skipped selection has no tiffin document.
 2. If `skip` is true, `optionId` must be null.
 3. A student reads and writes only their own selection, tiffin (read only), complaint and notifications.
 4. Only staff and admin change `tiffins.status` and resolve complaints.
-5. Only admin writes `menus`, `settings` and `forecasts`.
+5. Only admin writes menus, settings and forecasts. A menu can be created or changed only before its cutoff time.
 6. A user cannot change their own `role`.
 
 ## 5. Staff and admin accounts

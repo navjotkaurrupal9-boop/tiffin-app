@@ -9,8 +9,7 @@
 //   /admin      admin pages     (role: admin only)
 //   anything else -> "/" which sends you to /login or your home page
 //
-// The pages below are placeholders. When a teammate finishes a real page, import it
-// at the top and replace the matching placeholder in <Routes>. Nothing else changes.
+// Every page is real now. To add a page: import it at the top and add a <Route> below.
 
 import { useState } from 'react'
 import { Routes, Route, Navigate, Outlet, useNavigate, useLocation } from 'react-router-dom'
@@ -24,7 +23,8 @@ import StudentHome from './pages/StudentHome.jsx'
 import ComplaintForm from './components/student/ComplaintForm.jsx'
 import ComplaintsInbox from './components/staff/ComplaintsInbox.jsx'
 import MenuEditor from './components/admin/MenuEditor.jsx'
-import StaffDashboard  from './pages/StaffDashboard.jsx'
+import StaffDashboard from './pages/StaffDashboard.jsx'
+import AdminDashboard from './pages/AdminDashboard.jsx'
 
 const HOME = {
   [ROLES.STUDENT]: '/student',
@@ -41,17 +41,6 @@ const NAV_LINKS = {
     { key: '/admin/complaints', label: 'Complaints' },
   ],
 }
-
-// ---- Placeholder pages (replace when the real page is ready) ----
-function Placeholder({ title, owner }) {
-  return (
-    <div style={{ padding: 24 }}>
-      <h2 style={{ marginTop: 0 }}>{title}</h2>
-      <p style={{ color: '#64748b' }}>Coming soon. This page is being built by {owner}.</p>
-    </div>
-  )
-}
-const AdminHomePage = () => <Placeholder title="Admin Dashboard" owner="Navjot" />
 
 // ---- Shared layout: Navbar on top, page below ----
 function Layout() {
@@ -141,7 +130,7 @@ export default function App() {
       <Route element={<RequireRole allow={ROLES.ADMIN} />}>
         <Route path="/admin/menu" element={<MenuEditor />} />
         <Route path="/admin/complaints" element={<ComplaintsInbox />} />
-        <Route path="/admin/*" element={<AdminHomePage />} />
+        <Route path="/admin/*" element={<AdminDashboard />} />
       </Route>
 
       <Route path="*" element={<Navigate to={status === 'ready' ? HOME[role] : '/login'} replace />} />

@@ -1,7 +1,6 @@
 // Owner: Loveleen
-// Task: Staff complaints inbox: view, respond, resolve
-// Status: not started
-// Owner: Loveleen — Step 3.12
+// Step 3.12: Staff complaints inbox: view, respond, resolve
+// Status: done
 
 import { useEffect, useRef, useState } from 'react'
 import Button from '../common/Button.jsx'

@@ -22,3 +22,6 @@ Thumbs.db
 *.pkl
 *.h5
 *.joblib
+*.joblib
+__pycache__/
+.venv/
