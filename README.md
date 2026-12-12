@@ -1,4 +1,4 @@
-# Delicious Bite (Mastiff Nav)
+# Delicious Bite (Team: Nav, Gurleen, Harleen, Loveleen, Mohit)
 
 A hostel tiffin app. Students choose lunch before a daily cutoff, mess staff get a
 block-wise packing list, students track delivery, and complaints are sorted by AI.
