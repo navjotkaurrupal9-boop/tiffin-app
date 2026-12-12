@@ -3,7 +3,9 @@
 // Status: done
 
 import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import Button from '../common/Button.jsx'
+import MyComplaints from './MyComplaints.jsx'
 import { COMPLAINT_CATEGORIES, getMenu, getMyTiffin, submitComplaint } from '../../services/api.js'
 import { todayMenuId } from '../../utils/dateUtils.js'
 
@@ -22,6 +24,7 @@ export default function ComplaintForm() {
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  const [listKey, setListKey] = useState(0)
   const inFlight = useRef(false)
 
   useEffect(() => {
@@ -67,6 +70,7 @@ export default function ComplaintForm() {
       setDescription('')
       setCategory('')
       setMessage('Complaint submitted. Status: Pending.')
+      setListKey((value) => value + 1)
     } catch (failure) {
       setError(failure.message)
     } finally {
@@ -77,6 +81,7 @@ export default function ComplaintForm() {
 
   return (
     <main style={{ maxWidth: 600, margin: '0 auto', padding: '24px 16px' }}>
+      <p style={{ marginTop: 0 }}><Link to="/student">← Back to today’s menu</Link></p>
       <h1>Submit a complaint</h1>
       <form onSubmit={submit}>
         <fieldset disabled={saving} style={fields}>
@@ -119,6 +124,7 @@ export default function ComplaintForm() {
       </form>
       {message && <p role="status">{message}</p>}
       {error && <p role="alert">{error}</p>}
+      <MyComplaints refreshKey={listKey} />
     </main>
   )
 }

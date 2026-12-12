@@ -6,6 +6,7 @@
 // Order is fixed: confirmed -> packed -> out_for_delivery -> delivered (one step at a time).
 // firestore.rules enforce the same thing on the server, so staff and admin are the only
 // ones who can change a status, and nobody can skip a step.
+// Step 4.3: when a tiffin goes out for delivery, the student also gets a notification.
 
 import {
   collection, doc, getDoc, getDocs, query, where, updateDoc, writeBatch, serverTimestamp,
@@ -13,6 +14,7 @@ import {
 import { auth, db } from './firebase.js'
 import { ApiError } from './api.js'
 import { toDate } from '../utils/dateUtils.js'
+import { newNotification, newNotificationRef } from './notificationService.js'
 
 const ORDER = ['confirmed', 'packed', 'out_for_delivery', 'delivered']
 const TIME_KEY = { packed: 'packedAt', out_for_delivery: 'outForDeliveryAt', delivered: 'deliveredAt' }
@@ -35,6 +37,18 @@ async function requireStaff() {
     throw new ApiError('not-allowed', 'Only mess staff can change a delivery status')
   }
   return user.uid
+}
+
+function outForDelivery(t) {
+  return newNotification(
+    t.studentId,
+    'out_for_delivery',
+    `Your tiffin is out for delivery${t.block ? ` to ${t.block}` : ''}. Please be ready to collect it.`,
+  )
+}
+
+function delivered(t) {
+  return newNotification(t.studentId, 'out_for_delivery', 'Your tiffin has been delivered. Enjoy your meal!')
 }
 
 // Same row shape as getPackingList.
@@ -70,11 +84,20 @@ export async function updateTiffinStatus(tiffinId, newStatus) {
       throw new ApiError('invalid', 'A tiffin can only move forward one step at a time')
     }
 
-    await updateDoc(ref, {
+    const changes = {
       status: newStatus,
       [`statusTimes.${TIME_KEY[newStatus]}`]: serverTimestamp(),
       updatedBy: uid,
-    })
+    }
+    const t = snap.data()
+    if ((newStatus === 'out_for_delivery' || newStatus === 'delivered') && t.studentId) {
+      const batch = writeBatch(db)
+      batch.update(ref, changes)
+      batch.set(newNotificationRef(), newStatus === 'delivered' ? delivered(t) : outForDelivery(t))
+      await batch.commit()
+    } else {
+      await updateDoc(ref, changes)
+    }
     return rowFromDoc(await getDoc(ref))
   } catch (e) {
     throw toApiError(e)
@@ -96,16 +119,17 @@ export async function markBlockOutForDelivery(menuId, block) {
       ),
     )
 
-    // a batch holds at most 500 writes
-    for (let i = 0; i < snap.docs.length; i += 400) {
+    // a batch holds at most 500 writes; each tiffin needs 2 (status + notification)
+    for (let i = 0; i < snap.docs.length; i += 200) {
       const batch = writeBatch(db)
-      snap.docs.slice(i, i + 400).forEach((d) =>
+      snap.docs.slice(i, i + 200).forEach((d) => {
         batch.update(d.ref, {
           status: 'out_for_delivery',
           'statusTimes.outForDeliveryAt': serverTimestamp(),
           updatedBy: uid,
-        }),
-      )
+        })
+        if (d.data().studentId) batch.set(newNotificationRef(), outForDelivery(d.data()))
+      })
       await batch.commit()
     }
     return { updated: snap.size }

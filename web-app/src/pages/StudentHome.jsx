@@ -1,21 +1,34 @@
 // Owner: Mohit
 // Step 2.5: Show today's menu and save the student's selection.
 // Step 3.4: Show the delivery tracker once the student has a tiffin.
+// Step 4.3: Notification bell, and a link to complaints (with the staff replies).
 
+import { Link } from 'react-router-dom'
 import Button from '../components/common/Button.jsx'
 import Loader from '../components/common/Loader.jsx'
 import SelectionForm from '../components/student/SelectionForm.jsx'
+import NotificationBell from '../components/student/NotificationBell.jsx'
 import StatusTracker from '../components/student/StatusTracker.jsx'
 import { useMenu } from '../hooks/useMenu.js'
+import { useNotifications } from '../hooks/useNotifications.js'
 import { useSelections } from '../hooks/useSelections.js'
 
 export default function StudentHome() {
   const { menu, menuId, loading, error, refresh, isCutoffPassed, countdownLabel } = useMenu()
   const choices = useSelections(menuId)
+  const notifications = useNotifications({
+    menu,
+    selection: choices.selection,
+    ready: Boolean(menu) && !loading && !choices.loading,
+  })
 
   return (
     <main style={{ maxWidth: 640, margin: '0 auto', padding: '24px 16px', color: '#0f172a' }}>
-      <h1 style={{ marginTop: 0 }}>Today’s menu</h1>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+        <h1 style={{ margin: 0 }}>Today’s menu</h1>
+        <NotificationBell notifications={notifications} />
+      </div>
+      <p><Link to="/student/complaints">Report a problem / My complaints</Link></p>
       {loading && <Loader label="Loading today’s menu…" />}
       {error && (
         <div>

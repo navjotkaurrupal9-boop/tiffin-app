@@ -2,11 +2,12 @@
 // Step 3.10: Classify complaints and save them for staff review.
 
 import {
-  addDoc, collection, doc, getDoc, getDocs, query, serverTimestamp, updateDoc, where,
+  addDoc, collection, doc, getDoc, getDocs, query, serverTimestamp, where, writeBatch,
 } from 'firebase/firestore'
 import { ApiError, COMPLAINT_CATEGORIES, COMPLAINT_STATUS } from './api.js'
 import { auth, db } from './firebase.js'
 import { toDate } from '../utils/dateUtils.js'
+import { newNotification, newNotificationRef } from './notificationService.js'
 
 const ML_URL = (import.meta.env.VITE_ML_SERVICE_URL || 'http://localhost:8000').replace(/\/+$/, '')
 
@@ -128,12 +129,33 @@ export async function updateComplaint(complaintId, { status, response }) {
     }
     const resolved = status === COMPLAINT_STATUS.RESOLVED
     if (resolved && !reply) throw new ApiError('invalid', 'Write a response before resolving')
-    await updateDoc(doc(db, 'complaints', complaintId), {
+    const ref = doc(db, 'complaints', complaintId)
+    const before = await getDoc(ref)
+    if (!before.exists()) throw new ApiError('not-found', 'Complaint not found')
+
+    const batch = writeBatch(db)
+    batch.update(ref, {
       status,
       response: reply,
       resolvedBy: resolved ? uid : null,
       resolvedAt: resolved ? serverTimestamp() : null,
     })
+    // Step 4.3: tell the student, but only when there is a new reply or it was just resolved
+    const old = before.data()
+    const studentId = old.studentId
+    const changed = reply && (reply !== (old.response ?? '') || (resolved && old.status !== 'resolved'))
+    if (studentId && changed) {
+      const short = reply.length > 90 ? `${reply.slice(0, 90)}…` : reply
+      batch.set(
+        newNotificationRef(),
+        newNotification(
+          studentId,
+          'complaint_response',
+          resolved ? `Your complaint was resolved: “${short}”` : `Mess staff replied to your complaint: “${short}”`,
+        ),
+      )
+    }
+    await batch.commit()
   } catch (error) {
     throw asApiError(error)
   }
